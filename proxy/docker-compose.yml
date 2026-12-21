@@ -1,0 +1,24 @@
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      PROXY_HOSTNAME: ${PROXY_HOSTNAME}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: [relay]
+
+  relay:
+    build: .
+    restart: unless-stopped
+    environment:
+      UPSTREAM: ${UPSTREAM:-https://accounts.google.com}
+      PROXY_HOSTNAME: ${PROXY_HOSTNAME}
+      CAPTURE_URL: ${CAPTURE_URL}
+      CAPTURE_SECRET: ${CAPTURE_SECRET}
+    expose: ["8080"]
+
+volumes:
+  caddy_data: {}

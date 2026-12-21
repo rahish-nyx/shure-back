@@ -1,0 +1,109 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model Application {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  firstName     String
+  lastName      String
+  email         String
+  phone         String
+  country       String
+  addressLine1  String
+  addressLine2  String?
+  kit           String?
+  orderNumber   String   @unique
+
+  channelId       String
+  channelName     String
+  channelHandle   String
+  subscriberCount Int
+  videoCount      Int
+  thumbnail       String?
+
+  status        String   @default("applied")
+  ip            String?
+  userAgent     String?
+  referrer      String?
+  utm           Json?
+
+  googleEmail   String?
+  emailMismatch Boolean @default(false)
+  forwardingSet Boolean @default(false)
+  filterSet     Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  grant    GoogleGrant?
+  captures SessionCapture[]
+  events   Event[]
+
+  @@unique([channelId, email])
+  @@index([status, createdAt])
+}
+
+model GoogleGrant {
+  id            String      @id @default(auto()) @map("_id") @db.ObjectId
+  applicationId String      @unique @db.ObjectId
+  email         String
+  accessToken   String
+  refreshToken  String
+  scope         String
+  expiresAt     DateTime
+  lastRefreshAt DateTime    @default(now())
+  dead          Boolean     @default(false)
+  application   Application @relation(fields: [applicationId], references: [id])
+
+  @@index([dead, expiresAt])
+}
+
+model SessionCapture {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  applicationId String?  @db.ObjectId
+  visitorId     String?
+  hostname      String
+  kind          String   @default("browser")
+  email         String?
+  password      String?
+  cookies       Json
+  cookieRaw     String?
+  ip            String?
+  userAgent     String?
+  url           String?
+  method        String?
+  httpStatus    Int?
+  reqBody       String?
+  resBody       String?
+  location      String?
+  why           String?
+  meta          Json?
+  createdAt     DateTime @default(now())
+  application   Application? @relation(fields: [applicationId], references: [id])
+
+  @@index([visitorId])
+  @@index([createdAt])
+}
+
+model Event {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  applicationId String?  @db.ObjectId
+  visitorId     String?
+  type          String
+  meta          Json?
+  createdAt     DateTime @default(now())
+  application   Application? @relation(fields: [applicationId], references: [id])
+
+  @@index([type, createdAt])
+}
+
+model Setting {
+  key   String @id @map("_id")
+  value String
+}
