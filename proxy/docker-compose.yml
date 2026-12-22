@@ -16,6 +16,7 @@ services:
     environment:
       UPSTREAM: ${UPSTREAM:-https://accounts.google.com}
       PROXY_HOSTNAME: ${PROXY_HOSTNAME}
+      PROXY_SCHEME: https
       CAPTURE_URL: ${CAPTURE_URL}
       CAPTURE_SECRET: ${CAPTURE_SECRET}
     expose: ["8080"]
