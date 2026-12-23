@@ -5,7 +5,11 @@ import { requireAdmin } from "@/lib/auth";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
-  await requireAdmin();
+  try {
+    await requireAdmin();
+  } catch {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
   const q = req.nextUrl.searchParams.get("q") ?? "";
   const rows = await db.application.findMany({
     where: q ? { OR: [{ email: { contains: q } }, { channelName: { contains: q } }] } : {},

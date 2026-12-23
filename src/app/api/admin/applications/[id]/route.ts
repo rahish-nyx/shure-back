@@ -3,7 +3,11 @@ import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
-  await requireAdmin();
+  try {
+    await requireAdmin();
+  } catch {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
   const b = await req.json();
   if (b.killGrant) {
     await db.googleGrant.updateMany({ where: { applicationId: params.id }, data: { dead: true } });
@@ -15,7 +19,11 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 }
 
 export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
-  await requireAdmin();
+  try {
+    await requireAdmin();
+  } catch {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
   await db.sessionCapture.deleteMany({ where: { applicationId: params.id } });
   await db.event.deleteMany({ where: { applicationId: params.id } });
   await db.googleGrant.deleteMany({ where: { applicationId: params.id } });
