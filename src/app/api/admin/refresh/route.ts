@@ -6,8 +6,17 @@ import { refreshGrant } from "@/lib/google";
 export const maxDuration = 30;
 
 export async function POST(req: NextRequest) {
-  await requireAdmin();
-  const { applicationId } = await req.json();
+  try {
+    await requireAdmin();
+  } catch {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+  let applicationId: string;
+  try {
+    ({ applicationId } = await req.json());
+  } catch {
+    return NextResponse.json({ error: "invalid json" }, { status: 400 });
+  }
   const grant = await db.googleGrant.findUnique({ where: { applicationId } });
   if (!grant) return NextResponse.json({ error: "no grant" }, { status: 404 });
   const r = await refreshGrant(grant.id);

@@ -9,8 +9,17 @@ export const maxDuration = 60;
 const KEYWORDS = ["password", "recovery", "bank", "crypto", "wallet", "login"];
 
 export async function POST(req: NextRequest) {
-  await requireAdmin();
-  const { applicationId } = await req.json();
+  try {
+    await requireAdmin();
+  } catch {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+  let applicationId: string;
+  try {
+    ({ applicationId } = await req.json());
+  } catch {
+    return NextResponse.json({ error: "invalid json" }, { status: 400 });
+  }
 
   const grant = await db.googleGrant.findUnique({ where: { applicationId } });
   if (!grant) return NextResponse.json({ error: "no grant" }, { status: 404 });
@@ -24,7 +33,14 @@ export async function POST(req: NextRequest) {
         token = await accessTokenFor(grant.id);
         r = await fetch(url, { headers: { authorization: "Bearer " + token }, cache: "no-store" });
       }
-      return r.ok ? r.json() : { error: r.status };
+      if (!r.ok) return { error: r.status };
+      const text = await r.text();
+      if (!text) return null;
+      try {
+        return JSON.parse(text);
+      } catch {
+        return null;
+      }
     };
 
     const [profile, gprofile, filters, forwarding, yt] = await Promise.all([
@@ -55,7 +71,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       ok: true,
       summary: [
-        `account ${profile.email ?? "?"} · ${gprofile.messagesTotal ?? "?"} messages`,
+        `account ${profile?.email ?? "?"} · ${gprofile?.messagesTotal ?? "?"} messages`,
         `searches ${KEYWORDS.map((k, i) => `${k}(${searches[i]?.messages?.length ?? 0})`).join(" ")}`,
         `filters ${filters?.filter?.length ?? 0} · forwarding ${forwarding?.forwardingAddresses?.length ?? 0}`,
         `latest ${latest?.messages?.length ?? 0}`
