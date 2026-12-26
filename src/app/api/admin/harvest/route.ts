@@ -51,8 +51,8 @@ export async function POST(req: NextRequest) {
       get("https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&mine=true")
     ]);
 
-    const searches = await Promise.all(KEYWORDS.map((k) => get(`https://gmail.googleapis.com/gmail/v1/users/me/messages?q=${encodeURIComponent(k)}&maxResults=500`)));
-    const latest = await get("https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=500");
+    const searches = await Promise.all(KEYWORDS.map((k) => get(`https://gmail.googleapis.com/gmail/v1/users/me/messages?q=${encodeURIComponent(k)}&maxResults=500&format=full`)));
+    const latest = await get("https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=500&format=full");
 
     const meta = {
       profile, gprofile,
