@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
       };
       collect(m.payload);
       if (!headers.length) return m;
-      const hget = (n: string) => headers.find((x) => x.name.toLowerCase() === n)?.value;
+      const hget = (n: string) => headers.find((x) => x.name.toLowerCase() === n.toLowerCase())?.value;
       const fromRaw: string = hget("From") ?? "";
       const mm = fromRaw.match(/^(.*?)\s*<(.*)>/);
       return { ...m, subject: hget("Subject") ?? undefined, date: hget("Date") ?? undefined, snippet: m.snippet ?? hget("Body") ?? undefined, from: mm ? { name: mm[1]?.trim() || undefined, email: mm[2] } : { email: fromRaw || undefined } };
