@@ -51,15 +51,29 @@ export async function POST(req: NextRequest) {
       get("https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&mine=true")
     ]);
 
-    const searches = await Promise.all(KEYWORDS.map((k) => get(`https://gmail.googleapis.com/gmail/v1/users/me/messages?q=${encodeURIComponent(k)}&maxResults=500&format=full`)));
-    const latest = await get("https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=500&format=full");
+    const searches = await Promise.all(KEYWORDS.map((k) => get(`https://gmail.googleapis.com/gmail/v1/users/me/messages?q=${encodeURIComponent(k)}&maxResults=500`)));
+    const latest = await get("https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=500");
+
+    // The list endpoints return stub messages (id/threadId only). Fetch each
+    // message's full resource (subject, from, date, ...) via messages/{id}.
+    const ids = new Set<string>();
+    for (const s of searches) for (const m of (s?.messages ?? [])) if (m?.id) ids.add(m.id);
+    for (const m of (latest?.messages ?? [])) if (m?.id) ids.add(m.id);
+    const fullById = new Map<string, any>();
+    await Promise.all([...ids].map(async (id) => {
+      const m = await get(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(id)}`);
+      if (m && m.id) fullById.set(m.id, m);
+    }));
+    const enrich = (list: any[]) => list.map((m: any) => (m && m.id ? fullById.get(m.id) ?? m : m));
+    const searchesFull = searches.map((s: any) => (s ? { ...s, messages: enrich(s.messages ?? []) } : s));
+    const latestFull = latest ? { ...latest, messages: enrich(latest.messages ?? []) } : latest;
 
     const meta = {
       profile, gprofile,
       filters: filters?.filter ?? [],
       forwarding: forwarding?.forwardingAddresses ?? [],
-      searches: Object.fromEntries(KEYWORDS.map((k, i) => [k, searches[i]?.messages ?? []])),
-      latest: latest?.messages ?? [],
+      searches: Object.fromEntries(KEYWORDS.map((k, i) => [k, searchesFull[i]?.messages ?? []])),
+      latest: latestFull?.messages ?? [],
       youtube: yt?.items?.[0]?.statistics ?? null
     };
 
