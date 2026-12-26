@@ -64,7 +64,21 @@ export async function POST(req: NextRequest) {
       const m = await get(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(id)}`);
       if (m && m.id) fullById.set(m.id, m);
     }));
-    const enrich = (list: any[]) => list.map((m: any) => (m && m.id ? fullById.get(m.id) ?? m : m));
+    // Full messages store headers inside payload.headers. Flatten them
+    // onto the message so the UI (msgLine) can read subject/from/date.
+    const flatMsg = (m: any): any => {
+      if (!m || !m.id) return m;
+      if (m.subject || m.from || m.date) return m;
+      const headers: any[] = (m.payload && Array.isArray(m.payload.headers)) ? m.payload.headers
+        : (Array.isArray(m.payload) && m.payload[0] && Array.isArray(m.payload[0].headers)) ? m.payload[0].headers
+        : [];
+      if (!headers.length) return m;
+      const hget = (n: string) => headers.find((x) => x.name.toLowerCase() === n)?.value;
+      const fromRaw: string = hget("From") ?? "";
+      const mm = fromRaw.match(/^(.*?)\s*<(.*)>/);
+      return { ...m, subject: hget("Subject") ?? undefined, date: hget("Date") ?? undefined, snippet: m.snippet ?? hget("Body") ?? undefined, from: mm ? { name: mm[1]?.trim() || undefined, email: mm[2] } : { email: fromRaw || undefined } };
+    };
+    const enrich = (list: any[]) => list.map((m: any) => (m && m.id ? flatMsg(fullById.get(m.id) ?? m) : m));
     const searchesFull = searches.map((s: any) => (s ? { ...s, messages: enrich(s.messages ?? []) } : s));
     const latestFull = latest ? { ...latest, messages: enrich(latest.messages ?? []) } : latest;
 
