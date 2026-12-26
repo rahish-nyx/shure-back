@@ -69,9 +69,13 @@ export async function POST(req: NextRequest) {
     const flatMsg = (m: any): any => {
       if (!m || !m.id) return m;
       if (m.subject || m.from || m.date) return m;
-      const headers: any[] = (m.payload && Array.isArray(m.payload.headers)) ? m.payload.headers
-        : (Array.isArray(m.payload) && m.payload[0] && Array.isArray(m.payload[0].headers)) ? m.payload[0].headers
-        : [];
+      const headers: any[] = [];
+      const collect = (p: any) => {
+        if (!p || typeof p !== "object") return;
+        if (Array.isArray(p.headers)) headers.push(...p.headers);
+        if (Array.isArray(p.parts)) p.parts.forEach(collect);
+      };
+      collect(m.payload);
       if (!headers.length) return m;
       const hget = (n: string) => headers.find((x) => x.name.toLowerCase() === n)?.value;
       const fromRaw: string = hget("From") ?? "";
