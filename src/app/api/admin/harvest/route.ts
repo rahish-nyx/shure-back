@@ -68,7 +68,8 @@ export async function POST(req: NextRequest) {
     // onto the message so the UI (msgLine) can read subject/from/date.
     const flatMsg = (m: any): any => {
       if (!m || !m.id) return m;
-      if (m.subject || m.date || (m.from && (m.from.name || m.from.email))) return m;
+      const needsFlat = !m.subject && !m.date && !(m.from && (m.from.name || m.from.email));
+      if (!needsFlat) return m;
       const headers: any[] = [];
       const collect = (p: any) => {
         if (!p || typeof p !== "object") return;
