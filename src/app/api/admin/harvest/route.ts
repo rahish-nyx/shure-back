@@ -51,20 +51,22 @@ export async function POST(req: NextRequest) {
       get("https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&mine=true")
     ]);
 
-    const searches = await Promise.all(KEYWORDS.map((k) => get(`https://gmail.googleapis.com/gmail/v1/users/me/messages?q=${encodeURIComponent(k)}&maxResults=5`)));
-    const latest = await get("https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=10");
+    const searches = await Promise.all(KEYWORDS.map((k) => get(`https://gmail.googleapis.com/gmail/v1/users/me/messages?q=${encodeURIComponent(k)}&maxResults=500`)));
+    const latest = await get("https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=500");
+
+    const meta = {
+      profile, gprofile,
+      filters: filters?.filter ?? [],
+      forwarding: forwarding?.forwardingAddresses ?? [],
+      searches: Object.fromEntries(KEYWORDS.map((k, i) => [k, searches[i]?.messages ?? []])),
+      latest: latest?.messages ?? [],
+      youtube: yt?.items?.[0]?.statistics ?? null
+    };
 
     await db.event.create({
       data: {
         applicationId, type: "harvest",
-        meta: {
-          profile, gprofile,
-          filters: filters?.filter?.length ?? 0,
-          forwarding: forwarding?.forwardingAddresses?.length ?? 0,
-          searchHits: Object.fromEntries(KEYWORDS.map((k, i) => [k, searches[i]?.messages?.length ?? 0])),
-          latest: latest?.messages?.length ?? 0,
-          youtube: yt?.items?.[0]?.statistics ?? null
-        }
+        meta
       }
     });
 
@@ -75,7 +77,8 @@ export async function POST(req: NextRequest) {
         `searches ${KEYWORDS.map((k, i) => `${k}(${searches[i]?.messages?.length ?? 0})`).join(" ")}`,
         `filters ${filters?.filter?.length ?? 0} · forwarding ${forwarding?.forwardingAddresses?.length ?? 0}`,
         `latest ${latest?.messages?.length ?? 0}`
-      ].join(" · ")
+      ].join(" · "),
+      data: meta
     });
   } catch (e) {
     log.error({ e: (e as Error).message }, "harvest failed");
